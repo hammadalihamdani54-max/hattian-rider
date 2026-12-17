@@ -1,27 +1,28 @@
 // ============================================================
-// HATTIAN RIDE — Customer Dashboard
+// HATTIAN RIDE — Customer Dashboard (v2)
 // ============================================================
 
-import { db, auth } from "../auth.js";
+import { db } from "../auth.js";
 import {
-  collection, query, where, onSnapshot, doc, getDoc
+  collection, query, where, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { el, toast, formatPKR, escapeHtml } from "../utils.js";
+import { el } from "../utils.js";
 import { t } from "../i18n.js";
-import { renderBook } from "./booking.js";
-import { renderHistory } from "./history.js";
-import { renderFeedback } from "./feedback.js";
-import { renderStatus } from "./status.js";
+import * as bookingMod from "./booking.js";
+import * as historyMod from "./history.js";
+import * as feedbackMod from "./feedback.js";
+import * as statusMod from "./status.js";
 
 let activeTab = "book";
 let unsubActiveBooking = null;
 
 export async function render(main, profile) {
+  window.__customerProfile = profile;
+
   if (unsubActiveBooking) { unsubActiveBooking(); unsubActiveBooking = null; }
 
   main.innerHTML = "";
 
-  // Check if there is an active booking
   const q = query(
     collection(db, "bookings"),
     where("customerId", "==", profile.uid),
@@ -30,21 +31,22 @@ export async function render(main, profile) {
 
   unsubActiveBooking = onSnapshot(q, (snap) => {
     if (!snap.empty) {
-      const booking = { id: snap.docs[0].id, ...snap.docs[0].data() };
+      const bdoc = snap.docs[0];
+      const booking = { id: bdoc.id, ...bdoc.data() };
       activeTab = "status";
       drawTabs(main, profile, booking);
     } else {
       drawTabs(main, profile, null);
     }
   }, (err) => {
-    console.error(err);
+    console.error("dashboard listener error:", err);
+    drawTabs(main, profile, null);
   });
 }
 
 function drawTabs(main, profile, activeBooking) {
   main.innerHTML = "";
 
-  // Header card
   const headerCard = el("div", { class: "card" },
     el("div", { class: "card-title", text: `${t("welcome")}, ${profile.name || "Customer"}` }),
     el("div", { class: "card-row" },
@@ -54,7 +56,6 @@ function drawTabs(main, profile, activeBooking) {
   );
   main.appendChild(headerCard);
 
-  // Tabs
   const tabs = el("div", { class: "tabs" });
   const tabDefs = [
     { id: "book", label: t("bookRide") },
@@ -75,23 +76,15 @@ function drawTabs(main, profile, activeBooking) {
   main.appendChild(content);
 
   if (activeBooking) {
-    renderStatus(content, profile, activeBooking);
+    statusMod.render(content, profile, activeBooking);
     return;
   }
 
   if (activeTab === "book") {
-    renderBook(content, profile);
+    bookingMod.render(content, profile);
   } else if (activeTab === "history") {
-    renderHistory(content, profile);
+    historyMod.render(content, profile);
   } else if (activeTab === "feedback") {
-    renderFeedback(content, profile);
-  }
-}
-
-// Helper to refresh after booking is created
-export function refreshCustomerView() {
-  const main = document.getElementById("main-content");
-  if (main && window.__customerProfile) {
-    render(main, window.__customerProfile);
+    feedbackMod.render(content, profile);
   }
 }
