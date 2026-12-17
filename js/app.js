@@ -1,5 +1,5 @@
 // ============================================================
-// HATTIAN RIDE — Main Application Entry
+// HATTIAN RIDE — Main Application Entry (v2 with auth timeout)
 // ============================================================
 
 import { auth, onAuth, getUserProfile, getDriverProfile, logoutUser } from "./auth.js";
@@ -7,7 +7,6 @@ import { $, el, show, hide, toast, escapeHtml } from "./utils.js";
 import { initOfflineBanner } from "./offline.js";
 import { t, applyLang, toggleLang, getLang } from "./i18n.js";
 
-// Lazy-loaded dashboards
 let currentView = null;
 
 // ============================================================
@@ -30,7 +29,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (langBtn) {
     langBtn.addEventListener("click", () => {
       toggleLang();
-      // Re-render current screen
       if (currentView) currentView();
     });
   }
@@ -47,9 +45,25 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // ★ Timeout: agar 10 sec mein auth state nahi aaya toh reload
+  let authResolved = false;
+  const authTimeout = setTimeout(() => {
+    if (!authResolved) {
+      console.warn("Auth startup timeout — reloading");
+      location.reload();
+    }
+  }, 10000);
+
   onAuth(async (user) => {
+    authResolved = true;
+    clearTimeout(authTimeout);
+
     const main = $("#main-content");
     if (!main) return;
+
+    // Hide loading screen if visible
+    const loading = $("#loading-screen");
+    if (loading) loading.classList.add("hidden");
 
     if (!user) {
       hide("#logout-btn");
@@ -59,16 +73,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
+      console.log("Auth user:", user.uid, user.email);
+
       const profile = await getUserProfile(user.uid);
+      console.log("Profile loaded:", profile);
+
       if (!profile) {
-        // User doc missing — force logout
         await logoutUser();
+        toast("Profile not found. Please register again.", "error", 5000);
+        renderLogin(main);
         return;
       }
 
       if (profile.blocked) {
         await logoutUser();
         toast("Your account is blocked. Contact support.", "error", 5000);
+        renderLogin(main);
         return;
       }
 
@@ -76,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
       show("#app-footer");
 
       const role = profile.role;
+      console.log("Role:", role);
 
       if (role === "admin") {
         const mod = await import("./admin/overview.js");
@@ -86,13 +107,14 @@ document.addEventListener("DOMContentLoaded", () => {
         currentView = () => mod.render(main, profile);
         currentView();
       } else {
+        window.__customerProfile = profile;
         const mod = await import("./customer/dashboard.js");
         currentView = () => mod.render(main, profile);
         currentView();
       }
     } catch (err) {
-      console.error(err);
-      toast("Failed to load profile", "error");
+      console.error("Auth handler error:", err);
+      toast("Failed to load profile: " + (err.message || ""), "error", 5000);
       renderLogin(main);
     }
   });
@@ -106,22 +128,23 @@ async function renderLogin(main) {
 
   const { loginUser, registerUser, resetPassword } = await import("./auth.js");
 
-  const mode = { value: "login" }; // login | register | forgot
+  const mode = { value: "login" };
 
   const wrapper = el("div", { class: "card" });
 
   function draw() {
     wrapper.innerHTML = "";
 
-    const title = el("div", { class: "card-title", text:
-      mode.value === "login" ? t("login") :
-      mode.value === "register" ? t("register") :
-      t("resetPassword")
+    const title = el("div", {
+      class: "card-title",
+      text: mode.value === "login" ? t("login") :
+            mode.value === "register" ? t("register") :
+            t("resetPassword")
     });
     wrapper.appendChild(title);
 
     if (mode.value === "forgot") {
-      const emailInput = el("input", { type: "email", placeholder: t("email"), id: "auth-email" });
+      const emailInput = el("input", { type: "email", placeholder: t("email") });
       const submitBtn = el("button", { class: "btn btn-block mt-2", text: t("resetPassword") });
       const backBtn = el("button", { class: "btn btn-secondary btn-block mt-1", text: t("back") });
 
@@ -146,7 +169,6 @@ async function renderLogin(main) {
       return;
     }
 
-    // Email, Password, (Name, Phone, Role only on register)
     const emailInput = el("input", { type: "email", placeholder: t("email") });
     const passInput = el("input", { type: "password", placeholder: t("password") });
 
@@ -196,7 +218,8 @@ async function renderLogin(main) {
           toast("Account created!", "success");
         }
       } catch (e) {
-        toast(e.message || t("error"), "error");
+        console.error("Auth error:", e);
+        toast(e.message || t("error"), "error", 5000);
         submitBtn.disabled = false;
         submitBtn.textContent = mode.value === "login" ? t("loginBtn") : t("registerBtn");
       }
