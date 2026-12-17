@@ -1,0 +1,5 @@
+[dir="rtl"] body{font-family:'Noto Nastaliq Urdu','Segoe UI',Tahoma,sans-serif}
+[dir="rtl"] .card-row{flex-direction:row-reverse}
+[dir="rtl"] .card-row .value{text-align:left}
+[dir="rtl"] .list-item-header{flex-direction:row-reverse}
+[dir="rtl"] .header-left{flex-direction:row-reverse}
