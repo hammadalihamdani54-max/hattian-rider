@@ -1,5 +1,5 @@
 // ============================================================
-// HATTIAN RIDE — Customer Dashboard (v2)
+// HATTIAN RIDE — Customer Dashboard (FIXED - v2)
 // ============================================================
 
 import { db } from "../auth.js";
