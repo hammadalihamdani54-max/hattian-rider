@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b7a3b" />
+  <meta name="description" content="Hattian Ride — Book bike, rickshaw, car in Hattian Bala" />
+  <title>Hattian Ride</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/images/logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/rtl.css" />
+  <link rel="stylesheet" href="./css/customer.css" />
+  <link rel="stylesheet" href="./css/driver.css" />
+  <link rel="stylesheet" href="./css/admin.css" />
+</head>
+<body>
+  <div id="offline-banner" class="offline-banner hidden">
+    <span data-i18n="offline">You are offline. Changes will sync when internet returns.</span>
+  </div>
+
+  <div id="app">
+    <header class="app-header" id="app-header">
+      <div class="header-left">
+        <img src="./assets/images/logo.svg" alt="Hattian Ride" class="header-logo" />
+        <span class="header-title">Hattian Ride</span>
+      </div>
+      <div class="header-right">
+        <button id="lang-toggle" class="btn-icon" title="Language">EN | اردو</button>
+        <button id="logout-btn" class="btn-icon hidden" title="Logout">⏻</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <div class="loading-screen" id="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading Hattian Ride…</p>
+      </div>
+    </main>
+
+    <footer id="app-footer" class="app-footer hidden">
+      <small>© Hattian Ride</small>
+    </footer>
+  </div>
+
+  <div id="toast-container"></div>
+  <div id="modal-container"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
